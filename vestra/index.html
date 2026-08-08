@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VESTRA — Voice-Based AI Investor & Funding Readiness Platform</title>
+  <meta name="description" content="Conduct voice-based AI investor interviews, adapt questions dynamically, score funding readiness across 6 pillars, match with government schemes & mentors.">
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  
+  <!-- JSZip CDN for PPTX Unzipping -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <!-- Chart.js CDN for Radar Visualizer -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    /* ==========================================================================
+       VESTRA DESIGN SYSTEM
+       Primary: Forest Green #355E3B
+       Accent: Warm Copper #C08457
+       Background: Soft Off-White #F8F8F6
+       Cards: White #FFFFFF
+       Text: Charcoal #1F2937
+       ========================================================================== */
+    :root {
+      --primary: #355E3B;
+      --primary-hover: #2a4c2f;
+      --primary-light: #e8efe9;
+      --primary-glow: rgba(53, 94, 59, 0.2);
+
+      --accent: #C08457;
+      --accent-hover: #a86e43;
+      --accent-light: #fbf3ed;
+
+      --bg-main: #F8F8F6;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F0F2EF;
+
+      --border-light: #E5E7EB;
+      --text-main: #1F2937;
+      --text-muted: #4B5563;
+      --text-light: #6B7280;
+
+      --success: #2E7D32;
+      --success-bg: #E8F5E9;
+      --warning: #F59E0B;
+      --warning-bg: #FEF3C7;
+      --error: #C62828;
+      --error-bg: #FFEBEE;
+
+      --font-heading: 'Outfit', sans-serif;
+      --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+
+      --shadow-sm: 0 2px 4px rgba(31, 41, 55, 0.04);
+      --shadow-md: 0 4px 16px rgba(31, 41, 55, 0.08);
+      --shadow-lg: 0 12px 32px rgba(31, 41, 55, 0.12);
+      --shadow-glow: 0 0 24px rgba(53, 94, 59, 0.15);
+
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --radius-full: 9999px;
+
+      --transition-fast: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background-color: var(--bg-main); color: var(--text-main); font-family: var(--font-body); line-height: 1.6; min-height: 100vh; overflow-x: hidden; }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #F0F2EF; }
+    ::-webkit-scrollbar-thumb { background: #C5CBD3; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+    .vestra-root { display: flex; flex-direction: column; min-height: 100vh; }
+
+    /* HEADER */
+    .vestra-header { background: #FFFFFF; border-bottom: 1px solid var(--border-light); position: sticky; top: 0; z-index: 100; padding: 0.75rem 1.5rem; box-shadow: var(--shadow-sm); }
+    .header-container { max-width: 1400px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .brand-block { display: flex; align-items: center; gap: 0.85rem; cursor: pointer; }
+    .brand-logo-icon { width: 44px; height: 44px; border-radius: var(--radius-md); background: linear-gradient(135deg, var(--primary) 0%, #234027 100%); color: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(53, 94, 59, 0.25); }
+    .brand-text .brand-title { font-family: var(--font-heading); font-size: 1.65rem; font-weight: 900; letter-spacing: -0.02em; color: var(--primary); margin: 0; line-height: 1.1; }
+    .header-right-actions { display: flex; align-items: center; gap: 0.75rem; }
+
+    .lang-select-pill { padding: 0.4rem 0.75rem; border-radius: var(--radius-full); background: var(--bg-main); border: 1px solid var(--border-light); font-size: 0.78rem; font-weight: 700; color: var(--primary); cursor: pointer; outline: none; transition: var(--transition-fast); }
+    .lang-select-pill:hover { border-color: var(--primary); background: var(--primary-light); }
+
+    .gemini-api-pill { display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.85rem; border-radius: var(--radius-full); background: var(--bg-main); border: 1px solid var(--border-light); font-size: 0.78rem; font-weight: 600; color: var(--text-main); cursor: pointer; transition: var(--transition-fast); }
+    .gemini-api-pill:hover { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
+    .gemini-status-dot { width: 8px; height: 8px; border-radius: 50%; background: #9CA3AF; }
+    .gemini-status-dot.active { background: var(--success); box-shadow: 0 0 8px rgba(46, 125, 50, 0.5); }
+
+    .profile-pill-btn { display: flex; align-items: center; gap: 0.6rem; background: var(--bg-main); border: 1px solid var(--border-light); padding: 0.35rem 0.85rem; border-radius: var(--radius-full); color: var(--text-main); cursor: pointer; transition: var(--transition-fast); }
+    .profile-pill-btn:hover { border-color: var(--accent); background: var(--accent-light); }
+    .profile-info { display: flex; flex-direction: column; align-items: flex-start; }
+    .p-name { font-size: 0.82rem; font-weight: 700; line-height: 1.1; color: var(--text-main); }
+    .p-meta { font-size: 0.7rem; color: var(--text-light); }
+
+    .voice-status-pill { display: flex; align-items: center; gap: 0.5rem; background: var(--primary-light); border: 1px solid rgba(53, 94, 59, 0.2); padding: 0.4rem 0.85rem; border-radius: var(--radius-full); font-size: 0.78rem; font-weight: 600; color: var(--primary); }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
+    .status-dot.pulsing { animation: pulse-ring 2s infinite; }
+    @keyframes pulse-ring { 0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(53, 94, 59, 0.5); } 70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(53, 94, 59, 0); } 100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(53, 94, 59, 0); } }
+
+    /* NAV BAR */
+    .vestra-nav { background: #FFFFFF; border-bottom: 1px solid var(--border-light); padding: 0 1.5rem; }
+    .nav-container { max-width: 1400px; margin: 0 auto; display: flex; gap: 0.35rem; overflow-x: auto; white-space: nowrap; }
+    .nav-tab { display: flex; align-items: center; gap: 0.5rem; padding: 0.85rem 1rem; background: transparent; border: none; border-bottom: 3px solid transparent; color: var(--text-muted); font-family: var(--font-body); font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: var(--transition-fast); }
+    .nav-tab:hover { color: var(--primary); background: var(--bg-main); }
+    .nav-tab.active { color: var(--primary); border-bottom-color: var(--primary); background: var(--primary-light); }
+
+    /* MAIN CONTENT */
+    .vestra-main { flex: 1; max-width: 1400px; width: 100%; margin: 0 auto; padding: 1.5rem; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeIn 0.3s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* SPLASH OVERLAY */
+    .splash-overlay { position: fixed; inset: 0; z-index: 999; background: var(--bg-main); display: flex; align-items: center; justify-content: center; padding: 1.5rem; overflow-y: auto; }
+    .floating-emojis-container { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; overflow: hidden; z-index: 1; }
+    .floating-emoji { position: absolute; font-size: 2.3rem; opacity: 0.35; animation: floatEmoji 9s infinite ease-in-out; }
+    @keyframes floatEmoji { 0% { transform: translateY(0px) rotate(0deg) scale(1); } 50% { transform: translateY(-30px) rotate(20deg) scale(1.15); } 100% { transform: translateY(0px) rotate(0deg) scale(1); } }
+
+    .splash-card { position: relative; z-index: 10; background: #FFFFFF; border-radius: 24px; box-shadow: var(--shadow-lg), 0 0 0 1px var(--border-light); width: 100%; max-width: 780px; padding: 3rem 2.5rem; text-align: center; border-top: 6px solid var(--primary); }
+    .splash-hero-badge { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.45rem 1.25rem; border-radius: var(--radius-full); background: var(--accent-light); color: var(--accent); font-size: 0.85rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 1.5rem; }
+    .splash-title-brand { font-family: var(--font-heading); font-size: 2.6rem; font-weight: 900; color: var(--primary); letter-spacing: -0.02em; margin-bottom: 1.25rem; line-height: 1.2; text-transform: uppercase; }
+    .splash-desc { font-size: 1.05rem; color: var(--text-muted); max-width: 640px; margin: 0 auto 2.25rem auto; line-height: 1.6; }
+
+    .splash-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 0.75rem; background: var(--primary); color: #FFFFFF; font-family: var(--font-heading); font-size: 1.15rem; font-weight: 800; padding: 1rem 2.75rem; border-radius: var(--radius-full); border: none; cursor: pointer; box-shadow: 0 6px 20px rgba(53, 94, 59, 0.3); transition: var(--transition-fast); }
+    .splash-btn-primary:hover { background: var(--primary-hover); transform: translateY(-2px); box-shadow: 0 8px 25px rgba(53, 94, 59, 0.4); }
+
+    .onboarding-wizard { text-align: left; }
+    .wizard-step-header { margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-light); padding-bottom: 0.85rem; }
+    .wizard-step-header h3 { font-family: var(--font-heading); font-size: 1.4rem; color: var(--primary); }
+    .wizard-step-header p { font-size: 0.85rem; color: var(--text-muted); }
+
+    .wizard-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+    .wizard-grid.full-width { grid-template-columns: 1fr; }
+    .wizard-field { display: flex; flex-direction: column; gap: 0.35rem; }
+    .wizard-field label { font-size: 0.82rem; font-weight: 700; color: var(--text-main); }
+    .wizard-field input, .wizard-field select, .wizard-field textarea { padding: 0.65rem 0.85rem; border-radius: var(--radius-md); border: 1px solid var(--border-light); font-family: var(--font-body); font-size: 0.9rem; background: #FFFFFF; color: var(--text-main); outline: none; transition: var(--transition-fast); }
+    .wizard-field input:focus, .wizard-field select:focus, .wizard-field textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-glow); }
+
+    .persona-options-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.85rem; margin-bottom: 1.5rem; }
+    .persona-card-opt { border: 2px solid var(--border-light); border-radius: var(--radius-md); padding: 0.85rem; cursor: pointer; transition: var(--transition-fast); background: #FFFFFF; }
+    .persona-card-opt:hover { border-color: var(--accent); background: var(--accent-light); }
+    .persona-card-opt.selected { border-color: var(--primary); background: var(--primary-light); }
+    .persona-opt-title { font-weight: 700; font-size: 0.92rem; color: var(--primary); display: flex; align-items: center; gap: 0.4rem; }
+    .persona-opt-desc { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem; }
+
+    /* BUTTONS */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.65rem 1.25rem; border-radius: var(--radius-md); font-family: var(--font-body); font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: var(--transition-fast); border: none; }
+    .btn-primary { background: var(--primary); color: #FFFFFF; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-accent { background: var(--accent); color: #FFFFFF; }
+    .btn-accent:hover { background: var(--accent-hover); }
+    .btn-secondary { background: var(--bg-main); color: var(--text-main); border: 1px solid var(--border-light); }
+    .btn-secondary:hover { background: var(--border-light); }
+    .btn-outline-primary { background: transparent; color: var(--primary); border: 1.5px solid var(--primary); }
+    .btn-outline-primary:hover { background: var(--primary-light); }
+
+    /* CARDS */
+    .card { background: var(--bg-card); border-radius: var(--radius-lg); border: 1px solid var(--border-light); box-shadow: var(--shadow-sm); padding: 1.5rem; transition: var(--transition-fast); }
+    .card:hover { box-shadow: var(--shadow-md); }
+
+    /* MODAL */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(31, 41, 55, 0.6); backdrop-filter: blur(4px); z-index: 200; display: none; align-items: center; justify-content: center; padding: 1.5rem; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { background: #FFFFFF; border-radius: 20px; width: 100%; max-width: 620px; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-lg); padding: 1.75rem; border-top: 5px solid var(--primary); }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-light); padding-bottom: 0.75rem; }
+    .modal-header h3 { font-family: var(--font-heading); font-size: 1.25rem; color: var(--primary); }
+    .icon-btn { background: transparent; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-light); }
+
+    /* RISK BADGES */
+    .risk-badge { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.75rem; border-radius: var(--radius-full); font-size: 0.78rem; font-weight: 700; }
+    .risk-badge.low { background: var(--success-bg); color: var(--success); border: 1px solid rgba(46, 125, 50, 0.3); }
+    .risk-badge.medium { background: var(--warning-bg); color: #B45309; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .risk-badge.high { background: var(--error-bg); color: var(--error); border: 1px solid rgba(198, 40, 40, 0.3); }
+
+    /* INTERVIEW LAYOUT */
+    .interview-layout { display: grid; grid-template-columns: 320px 1fr; gap: 1.5rem; min-height: 620px; }
+    .persona-sidebar-card { background: #FFFFFF; border-radius: var(--radius-lg); border: 1px solid var(--border-light); box-shadow: var(--shadow-sm); padding: 1.5rem; display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .persona-avatar-box { width: 90px; height: 90px; border-radius: 50%; background: linear-gradient(135deg, var(--primary-light) 0%, #FFFFFF 100%); border: 3px solid var(--primary); display: flex; align-items: center; justify-content: center; font-size: 2.8rem; margin-bottom: 0.85rem; box-shadow: var(--shadow-glow); }
+    .persona-name-title { font-family: var(--font-heading); font-size: 1.25rem; font-weight: 800; color: var(--primary); margin-bottom: 0.2rem; }
+    .persona-role-badge { font-size: 0.75rem; font-weight: 700; color: var(--accent); background: var(--accent-light); padding: 0.25rem 0.75rem; border-radius: var(--radius-full); margin-bottom: 0.85rem; }
+    .persona-mode-tag { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.78rem; background: var(--bg-main); padding: 0.35rem 0.85rem; border-radius: var(--radius-full); border: 1px solid var(--border-light); color: var(--text-muted); margin-bottom: 1rem; }
+
+    .checklist-tracker-box { width: 100%; text-align: left; border-top: 1px solid var(--border-light); padding-top: 0.85rem; margin-top: auto; }
+    .checklist-title { font-size: 0.78rem; font-weight: 700; color: var(--text-main); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.65rem; }
+    .pillar-checklist-list { display: flex; flex-direction: column; gap: 0.35rem; max-height: 180px; overflow-y: auto; }
+    .chk-item { display: flex; align-items: center; justify-content: space-between; font-size: 0.75rem; padding: 0.3rem 0.5rem; border-radius: var(--radius-sm); background: var(--bg-main); }
+    .chk-item.complete { background: var(--success-bg); color: var(--success); }
+    .chk-item.unknown { color: var(--text-light); }
+
+    .chat-window-card { background: #FFFFFF; border-radius: var(--radius-lg); border: 1px solid var(--border-light); box-shadow: var(--shadow-sm); display: flex; flex-direction: column; overflow: hidden; }
+    .chat-header-bar { padding: 0.85rem 1.25rem; background: var(--bg-main); border-bottom: 1px solid var(--border-light); display: flex; align-items: center; justify-content: space-between; }
+    .chat-status-indicator { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; font-weight: 600; color: var(--text-main); }
+    .chat-messages-container { flex: 1; padding: 1.25rem; overflow-y: auto; display: flex; flex-direction: column; gap: 1rem; max-height: 440px; }
+    .msg-bubble { max-width: 82%; padding: 0.9rem 1.15rem; border-radius: 18px; font-size: 0.92rem; line-height: 1.5; animation: fadeIn 0.25s ease-out; }
+    .msg-bubble.investor { align-self: flex-start; background: var(--primary-light); color: var(--primary); border-bottom-left-radius: 4px; border: 1px solid rgba(53, 94, 59, 0.15); font-weight: 500; }
+    .msg-bubble.founder { align-self: flex-end; background: var(--primary); color: #FFFFFF; border-bottom-right-radius: 4px; }
+    .msg-meta-tag { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.25rem; opacity: 0.85; }
+
+    .voice-control-bar { padding: 0.85rem 1.25rem; background: #FFFFFF; border-top: 1px solid var(--border-light); display: flex; align-items: center; gap: 0.85rem; }
+    .mic-toggle-btn { width: 50px; height: 50px; border-radius: 50%; background: var(--primary); color: #FFFFFF; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 14px rgba(53, 94, 59, 0.3); transition: var(--transition-fast); flex-shrink: 0; }
+    .mic-toggle-btn:hover { transform: scale(1.05); }
+    .mic-toggle-btn.listening { background: var(--error); box-shadow: 0 0 20px rgba(198, 40, 40, 0.5); animation: micPulse 1.5s infinite; }
+    @keyframes micPulse { 0% { transform: scale(1); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
+    .chat-input-text { flex: 1; padding: 0.75rem 1rem; border-radius: var(--radius-full); border: 1px solid var(--border-light); font-family: var(--font-body); font-size: 0.9rem; outline: none; }
+    .chat-input-text:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-glow); }
+
+    /* DASHBOARD */
+    .dashboard-grid { display: flex; flex-direction: column; gap: 1.5rem; }
+    .hero-score-card { background: linear-gradient(135deg, #FFFFFF 0%, var(--bg-main) 100%); border-radius: 20px; border: 1px solid var(--border-light); box-shadow: var(--shadow-md); padding: 2rem; display: grid; grid-template-columns: 220px 1fr; gap: 2rem; align-items: center; }
+    .score-gauge-box { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .score-circle-outer { width: 140px; height: 140px; border-radius: 50%; background: conic-gradient(var(--primary) calc(var(--score-pct, 82) * 1%), var(--border-light) 0); display: flex; align-items: center; justify-content: center; position: relative; box-shadow: var(--shadow-glow); }
+    .score-circle-inner { width: 114px; height: 114px; border-radius: 50%; background: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .score-num { font-family: var(--font-heading); font-size: 2.6rem; font-weight: 900; color: var(--primary); line-height: 1; }
+    .score-max { font-size: 0.78rem; color: var(--text-light); font-weight: 600; }
+    .score-status-badge { margin-top: 0.75rem; padding: 0.35rem 0.9rem; border-radius: var(--radius-full); font-size: 0.82rem; font-weight: 700; background: var(--success-bg); color: var(--success); }
+
+    .pillar-bars-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-top: 1rem; }
+    .pillar-item-row { background: var(--bg-main); border-radius: var(--radius-md); padding: 0.9rem 1rem; border: 1px solid var(--border-light); cursor: pointer; transition: var(--transition-fast); }
+    .pillar-item-row:hover { border-color: var(--accent); background: var(--accent-light); transform: translateY(-2px); }
+    .pillar-row-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.4rem; }
+    .pillar-title-text { font-weight: 700; font-size: 0.88rem; color: var(--text-main); }
+    .pillar-val-score { font-family: var(--font-heading); font-weight: 800; font-size: 0.95rem; color: var(--primary); }
+    .pillar-track { height: 9px; border-radius: var(--radius-full); background: var(--border-light); overflow: hidden; }
+    .pillar-fill { height: 100%; background: linear-gradient(90deg, var(--primary) 0%, var(--accent) 100%); border-radius: var(--radius-full); }
+    .why-score-hint { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.72rem; color: var(--accent); font-weight: 700; margin-top: 0.4rem; text-transform: uppercase; }
+
+    .exec-summary-box { background: var(--primary-light); border-left: 5px solid var(--primary); padding: 1.25rem 1.5rem; border-radius: var(--radius-md); font-size: 0.95rem; color: var(--text-main); line-height: 1.6; }
+    .two-col-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
+    .bullet-list { list-style: none; display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.75rem; }
+    .bullet-list li { display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.88rem; }
+
+    .roadmap-timeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-top: 1rem; }
+    .roadmap-week-card { background: #FFFFFF; border-radius: var(--radius-md); border: 1px solid var(--border-light); padding: 1rem; border-top: 4px solid var(--accent); }
+    .week-tag { font-size: 0.75rem; font-weight: 800; color: var(--accent); text-transform: uppercase; margin-bottom: 0.35rem; }
+    .week-title { font-weight: 700; font-size: 0.88rem; margin-bottom: 0.5rem; color: var(--primary); }
+    .week-action-list { font-size: 0.78rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 0.35rem; }
+
+    .dropzone-box { border: 2px dashed var(--primary); border-radius: var(--radius-lg); padding: 2.5rem; text-align: center; background: var(--primary-light); cursor: pointer; transition: var(--transition-fast); }
+    .dropzone-box:hover { background: #E0ECE2; }
+    .slide-fix-card { background: #FFFFFF; border-radius: var(--radius-md); border: 1px solid var(--border-light); padding: 1rem; margin-bottom: 0.75rem; display: flex; align-items: flex-start; gap: 0.85rem; }
+    .slide-num-badge { background: var(--primary); color: #FFFFFF; font-weight: 800; font-size: 0.8rem; padding: 0.25rem 0.6rem; border-radius: var(--radius-sm); flex-shrink: 0; }
+
+    @media print {
+      body { background: #FFFFFF; color: #000000; }
+      .vestra-header, .vestra-nav, .no-print { display: none !important; }
+      .card, .hero-score-card { box-shadow: none !important; border: 1px solid #CCCCCC !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="vestra-root">
+
+    <!-- SPLASH SCREEN CONTAINER -->
+    <div id="splash-container"></div>
+
+    <!-- TOP HEADER -->
+    <header class="vestra-header">
+      <div class="header-container">
+        <div class="brand-block" id="brand-home-btn">
+          <div class="brand-logo-icon">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+          </div>
+          <div class="brand-text">
+            <h1 class="brand-title" style="font-family:var(--font-heading); font-size:1.65rem; font-weight:900; color:var(--primary); margin:0;">VESTRA</h1>
+          </div>
+        </div>
+
+        <div class="header-right-actions">
+          <!-- LANGUAGE SELECTOR -->
+          <select id="header-lang-selector" class="lang-select-pill">
+            <option value="en">English</option>
+            <option value="hi">हिंदी (Hindi)</option>
+            <option value="hinglish">Hinglish</option>
+          </select>
+
+          <button id="gemini-key-btn" class="gemini-api-pill">
+            <span class="gemini-status-dot" id="gemini-dot"></span>
+            <span id="gemini-label" data-i18n="geminiAuto">Gemini API: Auto</span>
+          </button>
+
+          <button id="profile-edit-btn" class="profile-pill-btn">
+            <span class="profile-icon">👤</span>
+            <div class="profile-info">
+              <span id="header-startup-name" class="p-name">VESTRA AI</span>
+              <span id="header-startup-meta" class="p-meta">B2B SaaS & AI • Seed</span>
+            </div>
+          </button>
+
+          <div class="voice-status-pill">
+            <div class="status-dot pulsing"></div>
+            <span data-i18n="voiceReady">Voice Engine Ready</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- NAVIGATION BAR -->
+    <nav class="vestra-nav">
+      <div class="nav-container">
+        <button class="nav-tab active" data-tab="interview">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>
+          <span data-i18n="navInterview">AI Voice Interview</span>
+        </button>
+        <button class="nav-tab" data-tab="readiness">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+          <span data-i18n="navReadiness">Readiness & 6 Pillars</span>
+        </button>
+        <button class="nav-tab" data-tab="pitchdeck">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span data-i18n="navPitchDeck">Pitch Deck Reviewer</span>
+        </button>
+        <button class="nav-tab" data-tab="mockpitch">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 16 14"/></svg>
+          <span data-i18n="navMockPitch">3-Min Pitch Evaluator</span>
+        </button>
+        <button class="nav-tab" data-tab="schemes">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+          <span data-i18n="navSchemes">Govt Schemes & Grants</span>
+        </button>
+        <button class="nav-tab" data-tab="mentors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 1 0 7.75"/></svg>
+          <span data-i18n="navMentors">Personalized Mentors</span>
+        </button>
+        <button class="nav-tab" data-tab="networking">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          <span data-i18n="navNetworking">Founder Networking</span>
+        </button>
+        <button class="nav-tab" data-tab="cofounder">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+          <span data-i18n="navCoFounder">Co-Founder Match</span>
+        </button>
+        <button class="nav-tab" data-tab="health">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span data-i18n="navHealth">Health Radar</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- MAIN VIEW CONTAINERS -->
+    <main class="vestra-main">
+      <div id="tab-interview" class="tab-content active"></div>
+      <div id="tab-readiness" class="tab-content"></div>
+      <div id="tab-pitchdeck" class="tab-content"></div>
+      <div id="tab-mockpitch" class="tab-content"></div>
+      <div id="tab-schemes" class="tab-content"></div>
+      <div id="tab-mentors" class="tab-content"></div>
+      <div id="tab-networking" class="tab-content"></div>
+      <div id="tab-cofounder" class="tab-content"></div>
+      <div id="tab-health" class="tab-content"></div>
+    </main>
+
+    <!-- GEMINI API KEY MODAL -->
+    <div id="gemini-modal" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Configure Gemini API Key</h3>
+          <button id="close-gemini-modal" class="icon-btn">&times;</button>
+        </div>
+        <div style="padding-top: 0.5rem;">
+          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1rem;">
+            VESTRA uses Google Gemini API to generate real-time dynamic investor cross-questions and evaluate your uploaded pitch deck content. Enter your key below to activate live Gemini AI analysis.
+          </p>
+          <div class="wizard-field" style="margin-bottom: 1rem;">
+            <label for="gemini-api-input">Gemini API Key</label>
+            <input type="password" id="gemini-api-input" placeholder="AIzaSy..." style="width:100%;">
+          </div>
+          <div style="display:flex; justify-content:flex-end; gap:0.75rem;">
+            <button id="save-gemini-key" class="btn btn-primary">Save Key & Connect</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STARTUP PROFILE MODAL -->
+    <div id="profile-modal" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Configure Startup Profile</h3>
+          <button id="close-modal-btn" class="icon-btn">&times;</button>
+        </div>
+        <form id="profile-form">
+          <div class="wizard-field" style="margin-bottom:0.85rem;">
+            <label for="startup-name">Startup Name</label>
+            <input type="text" id="startup-name" value="VESTRA AI" required>
+          </div>
+          <div class="wizard-grid">
+            <div class="wizard-field">
+              <label for="startup-sector">Sector</label>
+              <select id="startup-sector">
+                <option value="B2B SaaS & AI">B2B SaaS & AI</option>
+                <option value="Fintech & Payments">Fintech & Payments</option>
+                <option value="Healthtech & Bio">Healthtech & Bio</option>
+                <option value="Agritech & Food">Agritech & Food</option>
+              </select>
+            </div>
+            <div class="wizard-field">
+              <label for="startup-stage">Stage</label>
+              <select id="startup-stage">
+                <option value="Idea / Pre-revenue">Idea / Pre-revenue</option>
+                <option value="Pre-seed">Pre-seed</option>
+                <option value="Seed">Seed</option>
+                <option value="Series A">Series A</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex; justify-content:flex-end; gap:0.75rem; margin-top:1rem;">
+            <button type="button" id="cancel-profile-btn" class="btn btn-secondary">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Profile</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- STANDALONE APPLICATION ENGINE -->
+  <script type="module">
+    import { languageService } from './js/services/languageService.js';
+    import { VoiceEngine } from './js/services/voiceEngine.js';
+    import { AdaptiveAiEngine } from './js/services/adaptiveAiEngine.js';
+    import { ReadinessScorer } from './js/services/readinessScorer.js';
+    import { PptxParser } from './js/services/pptxParser.js';
+    import { PitchDeckAnalyzer } from './js/services/pitchDeckAnalyzer.js';
+
+    import { SplashOnboardingComponent } from './js/components/SplashOnboarding.js';
+    import { InterviewRoomComponent } from './js/components/InterviewRoom.js';
+    import { ReadinessDashboardComponent } from './js/components/ReadinessDashboard.js';
+    import { PitchDeckReviewerComponent } from './js/components/PitchDeckReviewer.js';
+    import { MockPitchStudioComponent } from './js/components/MockPitchStudio.js';
+    import { FundingSchemesComponent } from './js/components/FundingSchemes.js';
+    import { MentorMatchingComponent } from './js/components/MentorMatching.js';
+    import { NetworkingHubComponent } from './js/components/NetworkingHub.js';
+    import { CoFounderMatchComponent } from './js/components/CoFounderMatch.js';
+    import { ProgressTrackerComponent } from './js/components/ProgressTracker.js';
+
+    class VestraApp {
+      constructor() {
+        this.startupProfile = {
+          founderName: 'Aishwarya Sharma',
+          name: 'VESTRA AI',
+          companyName: 'VESTRA AI',
+          industry: 'B2B SaaS & AI',
+          sector: 'B2B SaaS & AI',
+          startupStage: 'Seed',
+          stage: 'Seed',
+          businessModel: 'B2B',
+          country: 'India',
+          cityState: 'Bengaluru, Karnataka',
+          location: 'Bengaluru, Karnataka, India',
+          fundingRequired: '₹1Cr – ₹5Cr',
+          targetCapital: '₹1Cr – ₹5Cr',
+          fundingStatus: 'Bootstrapped',
+          preferredLanguage: 'en',
+          language: 'en',
+          persona: 'tough_vc'
+        };
+        this.latestEval = ReadinessScorer.evaluate([], this.startupProfile);
+        this.voiceEngine = new VoiceEngine();
+        this.adaptiveEngine = new AdaptiveAiEngine('tough_vc');
+
+        this.currentTab = 'interview';
+        this.init();
+      }
+
+      init() {
+        const savedLang = languageService.getLanguage();
+        this.adaptiveEngine.setLanguage(savedLang);
+        this.voiceEngine.setLanguage(savedLang);
+
+        const headerLangSelect = document.getElementById('header-lang-selector');
+        if (headerLangSelect) {
+          headerLangSelect.value = savedLang;
+          headerLangSelect.addEventListener('change', (e) => {
+            const lang = e.target.value;
+            languageService.setLanguage(lang);
+            this.adaptiveEngine.setLanguage(lang);
+            this.voiceEngine.setLanguage(lang);
+            this.renderCurrentTab();
+          });
+        }
+
+        this.bindNav();
+        this.bindModals();
+        languageService.translateUI();
+
+        // Always launch splash and onboarding flow on initialization
+        this.renderSplash();
+      }
+
+      bindNav() {
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+          tab.addEventListener('click', () => {
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            this.switchTab(tab.getAttribute('data-tab'));
+          });
+        });
+        document.getElementById('brand-home-btn')?.addEventListener('click', () => this.renderSplash());
+      }
+
+      switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        const active = document.getElementById(`tab-${tabId}`);
+        if (active) active.classList.add('active');
+        this.currentTab = tabId;
+        this.renderCurrentTab();
+      }
+
+      renderSplash() {
+        const splashComp = new SplashOnboardingComponent('splash-container', (data) => {
+          this.startupProfile = Object.assign({}, this.startupProfile, data);
+
+          // Update header profile display
+          const headerName = document.getElementById('header-startup-name');
+          const headerMeta = document.getElementById('header-startup-meta');
+          if (headerName) headerName.textContent = data.name || data.startupName || 'VESTRA AI';
+          if (headerMeta) headerMeta.textContent = `${data.industry || data.sector} • ${data.stage || 'Seed'}`;
+
+          languageService.setLanguage(data.language || 'en');
+          this.adaptiveEngine = new AdaptiveAiEngine(data.persona || 'tough_vc');
+          this.adaptiveEngine.setLanguage(data.language || 'en');
+          this.voiceEngine.setLanguage(data.language || 'en');
+
+          const box = document.getElementById('splash-container');
+          if (box) box.innerHTML = '';
+          this.switchTab('interview');
+        });
+        splashComp.render();
+      }
+
+      renderCurrentTab() {
+        languageService.translateUI();
+        switch (this.currentTab) {
+          case 'interview':
+            new InterviewRoomComponent('tab-interview', this.voiceEngine, this.adaptiveEngine, (h, s) => {
+              this.latestEval = ReadinessScorer.evaluate(h, this.startupProfile, s);
+              this.switchTab('readiness');
+            }).render();
+            break;
+          case 'readiness':
+            new ReadinessDashboardComponent('tab-readiness', this.latestEval, this.startupProfile, () => this.renderSplash()).render();
+            break;
+          case 'pitchdeck':
+            new PitchDeckReviewerComponent('tab-pitchdeck').render();
+            break;
+          case 'mockpitch':
+            new MockPitchStudioComponent('tab-mockpitch', this.voiceEngine).render();
+            break;
+          case 'schemes':
+            new FundingSchemesComponent('tab-schemes', this.startupProfile).render();
+            break;
+          case 'mentors':
+            new MentorMatchingComponent('tab-mentors', this.latestEval).render();
+            break;
+          case 'networking':
+            new NetworkingHubComponent('tab-networking', this.startupProfile, this.latestEval).render();
+            break;
+          case 'cofounder':
+            new CoFounderMatchComponent('tab-cofounder').render();
+            break;
+          case 'health':
+            new ProgressTrackerComponent('tab-health', this.latestEval).render();
+            break;
+        }
+      }
+
+      bindModals() {
+        document.getElementById('gemini-key-btn')?.addEventListener('click', () => {
+          document.getElementById('gemini-modal')?.classList.add('open');
+        });
+        document.getElementById('close-gemini-modal')?.addEventListener('click', () => {
+          document.getElementById('gemini-modal')?.classList.remove('open');
+        });
+        document.getElementById('save-gemini-key')?.addEventListener('click', () => {
+          const key = document.getElementById('gemini-api-input')?.value.trim();
+          this.adaptiveEngine.setApiKey(key);
+          document.getElementById('gemini-label').textContent = key ? 'Gemini API: Connected' : 'Gemini API: Auto';
+          document.getElementById('gemini-modal')?.classList.remove('open');
+        });
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      window.vestra = new VestraApp();
+    });
+  </script>
+</body>
+</html>
